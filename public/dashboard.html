@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Care - Dashboard</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+</head>
+
+<body class="bg-gray-50">
+
+    <!-- Navbar (Desktop) -->
+    <nav class="navbar" id="topNav">
+        <div class="nav-brand">
+            <img src="assets/logo.jpg" alt="Logo">
+            <span>Campus Care</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <span id="userNameDisplay" class="text-sm font-medium hidden md:block">Student</span>
+            <button onclick="logout()" class="btn btn-outline"
+                style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">Logout</button>
+        </div>
+    </nav>
+
+    <div class="app-container">
+
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboardSection" class="p-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Dashboard</h2>
+                <button onclick="showSection('reportSection')" class="btn btn-primary" id="newReportBtn">
+                    <i class="fa-solid fa-plus mr-2"></i> New Issue
+                </button>
+            </div>
+
+            <!-- Student Summary -->
+            <div id="studentStats" class="stats-grid hidden">
+                <div class="stat-card">
+                    <div class="stat-value" id="stPending">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stSolved" style="color: var(--secondary);">0</div>
+                    <div class="stat-label">Solved</div>
+                </div>
+            </div>
+
+            <!-- Admin Summary -->
+            <div id="adminStats" class="stats-grid hidden">
+                <div class="stat-card">
+                    <div class="stat-value" id="adTotal">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="adPending" style="color: var(--warning);">0</div>
+                    <div class="stat-label">Action Needed</div>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-lg mt-6 mb-2">Recent Updates</h3>
+            <div id="dashboardFeed" class="flex flex-col gap-4">
+                <!-- Injected via JS -->
+                <div class="text-center text-muted p-4">Loading...</div>
+            </div>
+        </section>
+
+        <!-- REPORT ISSUE SECTION -->
+        <section id="reportSection" class="p-4 hidden">
+            <button onclick="showSection('dashboardSection')" class="btn mb-4 text-muted"><i
+                    class="fa-solid fa-arrow-left"></i> Back</button>
+            <h2 class="text-2xl font-bold mb-4">Report an Issue</h2>
+
+            <form id="reportForm" class="bg-white p-4 rounded-lg shadow-sm">
+                <!-- Photo -->
+                <div class="form-group">
+                    <label class="form-label">Photo Evidence</label>
+                    <div class="file-upload-box" onclick="document.getElementById('photoInput').click()">
+                        <i class="fa-solid fa-camera text-2xl text-muted mb-2"></i>
+                        <p class="text-sm text-muted">Click to capture or upload</p>
+                        <input type="file" id="photoInput" name="photo" class="hidden" accept="image/*"
+                            onchange="previewImage(this)">
+                    </div>
+                    <div id="imagePreview" class="mt-2 hidden">
+                        <img src="" alt="Preview" class="w-full h-48 object-cover rounded">
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select id="category" required>
+                        <option value="Infrastructure">Infrastructure</option>
+                        <option value="Wi-Fi">Wi-Fi / Network</option>
+                        <option value="Classroom">Classroom</option>
+                        <option value="Laboratory">Laboratory</option>
+                        <option value="Washroom">Washroom</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Priority -->
+                <div class="form-group">
+                    <label class="form-label">Priority</label>
+                    <div class="flex gap-2">
+                        <label class="flex items-center gap-2"><input type="radio" name="priority" value="Low">
+                            Low</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="priority" value="Medium"
+                                checked> Medium</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="priority" value="High">
+                            High</label>
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="form-group">
+                    <label class="form-label">Location (Tap map to set)</label>
+                    <div id="map" style="width: 100%; height: 300px; border-radius: 0.5rem; z-index: 1;"></div>
+                    <p class="text-xs text-muted mt-1" id="locationStatus">No location selected.</p>
+
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <input type="text" id="block" placeholder="Block (A-H)" required>
+                        <input type="text" id="room" placeholder="Room (e.g. A105)">
+                    </div>
+                    <input type="text" id="area" placeholder="Specific Area (e.g. Corridor)" class="mt-2">
+                </div>
+
+                <!-- Description -->
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="description" rows="3" placeholder="Describe the problem..." required></textarea>
+                </div>
+
+                <div class="form-group flex items-center gap-2">
+                    <input type="checkbox" id="isAnonymous" style="width: auto; margin:0;">
+                    <label for="isAnonymous">Report Anonymously</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full">Submit Report</button>
+            </form>
+        </section>
+
+        <!-- PUBLIC FEED SECTION -->
+        <section id="feedSection" class="p-4 hidden">
+            <h2 class="text-2xl font-bold mb-4">Campus Issues</h2>
+            <div id="publicFeedGrid" class="issue-feed">
+                <!-- Loaded via JS -->
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <div class="bottom-nav">
+        <button class="nav-item active" onclick="showSection('dashboardSection', this)">
+            <i class="fa-solid fa-house nav-icon"></i> Home
+        </button>
+        <button class="nav-item" onclick="showSection('feedSection', this)">
+            <i class="fa-solid fa-globe nav-icon"></i> Community
+        </button>
+        <!-- Center Action Button for Mobile -->
+        <div style="width: 20px;"></div>
+        <button class="nav-item" onclick="alert('Notifications coming soon')">
+            <i class="fa-solid fa-bell nav-icon"></i> Alerts
+        </button>
+    </div>
+
+    <!-- Floating Action Button for Report -->
+    <button class="fab" onclick="showSection('reportSection')">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

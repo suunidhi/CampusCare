@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Care - Login</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <!-- Left Side: Visual -->
+        <div class="login-visual">
+            <div style="position: absolute; bottom: 2rem; left: 2rem; color: white;">
+                <h2 style="font-size: 2.5rem; font-weight: 800;">Campus Care</h2>
+                <p style="opacity: 0.9; font-size: 1.1rem;">Empowering students to build a better campus.</p>
+            </div>
+        </div>
+
+        <!-- Right Side: Form -->
+        <div class="login-form-container">
+            <div class="login-card">
+                <div class="nav-brand" style="justify-content: center; margin-bottom: 2rem;">
+                    <img src="assets/logo.jpg" alt="Logo" style="height: 48px; border-radius: 5px;">
+                    <span style="font-size: 1.5rem;">Campus Care</span>
+                </div>
+
+                <div class="login-header">
+                    <h1>Welcome Back</h1>
+                    <p class="text-muted">Sign in to report or track issues</p>
+                </div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="email" placeholder="student@campus.edu" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="password" placeholder="••••••••" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-full" style="padding: 1rem;">Sign In</button>
+                </form>
+
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <p class="text-muted">Don't have an account? <a href="#" onclick="alert('Demo Mode: Just use any email to login/register logic auto-handles in backend mock')" style="color: var(--primary); font-weight: 600;">Register</a></p>
+                    <div style="margin-top: 1rem; border-top: 1px solid #e5e7eb; padding-top: 1rem; display: flex; gap: 0.5rem; justify-content: center;">
+                         <button onclick="fillLogin('student')" class="btn btn-outline" style="font-size: 0.8rem;">Student Demo</button>
+                         <button onclick="fillLogin('admin')" class="btn btn-outline" style="font-size: 0.8rem;">Admin Demo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simple script to handle login
+        const form = document.getElementById('loginForm');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            // Call API
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    alert(data.msg);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Login failed. Ensure server is running.');
+            }
+        });
+
+        // Helper for Hackathon Demo
+        function fillLogin(role) {
+            if (role === 'student') {
+                document.getElementById('email').value = 'student@test.com';
+                document.getElementById('password').value = 'password';
+                // Auto-register convenience for demo
+                registerDemoUser('student@test.com', 'password', 'student');
+            } else {
+                document.getElementById('email').value = 'admin@test.com';
+                document.getElementById('password').value = 'password';
+                registerDemoUser('admin@test.com', 'password', 'admin');
+            }
+        }
+
+        async function registerDemoUser(email, password, role) {
+            // Quietly try to register so login works
+            await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    name: role === 'student' ? 'Zalak Student' : 'Admin User', 
+                    email, 
+                    password, 
+                    role,
+                    rollNumber: role === 'student' ? '19IT404' : undefined
+                })
+            });
+        }
+    </script>
+</body>
+</html>
